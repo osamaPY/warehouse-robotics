@@ -68,6 +68,19 @@ class SequenceIdTests(GatewayOrderTests):
         self.assertEqual(self.accepted(), [])
         self.assertEqual(len(self.errors), 1)
 
+    def test_an_order_from_the_api_counts_the_last_node_too(self) -> None:
+        body = {
+            "order_id": "http-1", "task_type": "move", "robot_id": "amr_01",
+            "pickup_node": ROUTE[0], "dropoff_node": ROUTE[-1],
+            "required_capabilities": ["navigation.autonomous"],
+        }
+        self.service.submit_order(body, "key-1")
+        self.service.dispatch({})
+        self.service.coordinator.advance_to("amr_01", "west_n", t=1.0)
+        state = self.gateway.build_state_from_coordinator("amr_01")
+        self.assertEqual([n["sequenceId"] for n in state["nodeStates"]], [2, 4])
+        self.assertEqual((state["lastNodeId"], state["lastNodeSequenceId"]), ("west_n", 2))
+
 
 class ReleasedBaseTests(GatewayOrderTests):
     def test_a_fully_released_order_is_accepted(self) -> None:

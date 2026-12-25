@@ -90,4 +90,6 @@ def state_sequence_states(
         for idx, eid in enumerate(route_edges)
         if idx >= route_idx
     ]
-    return node_states, edge_states, node_seqs.get(at_node, 0)
+    # Without a received order the numbers follow the route; without a route there are none.
+    fallback = 2 * route_idx if route_nodes else 0
+    return node_states, edge_states, node_seqs.get(at_node, fallback)
