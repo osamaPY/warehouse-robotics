@@ -29,6 +29,23 @@ class GatewayOrderTests(unittest.TestCase):
     def accepted(self) -> list[tuple[str, str]]:
         return [(o["order_id"], o["dropoff_node"]) for o in self.service.orders()]
 
+    def test_state_reports_the_sequence_ids_from_the_received_order(self) -> None:
+        order = self.order()
+        for node, sequence in zip(order["nodes"], (10, 12, 14)):
+            node["sequenceId"] = sequence
+        for edge, sequence in zip(order["edges"], (11, 13)):
+            edge["sequenceId"] = sequence
+        self.send(order)
+        self.service.dispatch({})
+        state = self.gateway.build_state_from_coordinator("amr_01")
+        self.assertEqual(
+            [n["sequenceId"] for n in state["nodeStates"]], [10, 12, 14]
+        )
+        self.assertEqual(
+            [e["sequenceId"] for e in state["edgeStates"]], [11, 13]
+        )
+        self.assertEqual(state["lastNodeSequenceId"], 10)
+
 
 class ReleasedBaseTests(GatewayOrderTests):
     def test_a_fully_released_order_is_accepted(self) -> None:
