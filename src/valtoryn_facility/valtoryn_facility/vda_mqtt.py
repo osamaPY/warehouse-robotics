@@ -534,9 +534,10 @@ class VdaMqttGateway:
             "robot_id": robot_id,
         }
         try:
+            sequences = order_sequence_ids(document)
             self.service.submit_order(body, f"vda:{robot_id}:{order_id}:{update_id}")
             self._accepted_orders[order_id] = (robot_id, update_id)
-            self._order_sequences[order_id] = order_sequence_ids(document)
+            self._order_sequences[order_id] = sequences
             self._last_order_id[robot_id] = order_id
             if self.auto_dispatch:
                 self.service.dispatch({})
@@ -608,7 +609,8 @@ class VdaMqttGateway:
             route_edges = coord.route_edges.get(robot_id, ())
             route_idx = coord.route_index.get(robot_id, 0)
             node_states, edge_states, last_seq = state_sequence_states(
-                route_nodes, route_edges, route_idx, order_id, self._order_sequences
+                route_nodes, route_edges, route_idx, robot.at_node,
+                *self._order_sequences.get(order_id, ({}, {})),
             )
             pose_tuple: tuple[float, float, float] | None = None
             if sim_controller is not None:

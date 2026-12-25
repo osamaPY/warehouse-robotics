@@ -75,11 +75,11 @@ def state_sequence_states(
     route_nodes: Sequence[str],
     route_edges: Sequence[str],
     route_idx: int,
-    order_id: str,
-    order_sequences: dict[str, tuple[dict[str, int], dict[str, int]]],
+    at_node: str,
+    node_seqs: dict[str, int],
+    edge_seqs: dict[str, int],
 ) -> tuple[list[tuple[str, int, bool]], list[tuple[str, int, bool]], int]:
     """Build state node/edge triples sharing the order's sequenceId values."""
-    node_seqs, edge_seqs = order_sequences.get(order_id, ({}, {}))
     node_states = [
         (nid, node_seqs.get(nid, 2 * idx), True)
         for idx, nid in enumerate(route_nodes)
@@ -90,8 +90,4 @@ def state_sequence_states(
         for idx, eid in enumerate(route_edges)
         if idx >= route_idx
     ]
-    if not route_nodes:
-        return node_states, edge_states, 0
-    last_idx = min(route_idx, len(route_nodes) - 1)
-    last_seq = node_seqs.get(route_nodes[last_idx], 2 * last_idx)
-    return node_states, edge_states, last_seq
+    return node_states, edge_states, node_seqs.get(at_node, 0)
